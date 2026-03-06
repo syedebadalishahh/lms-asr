@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Add Course | Jamia Noor Ul Irfan</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --deep-black: #0e0e0e;
+            --emerald: #0f2f2a;
+            --gold: #c8a951;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .admin-card {
+            background: rgba(15, 47, 42, 0.2);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--gold);
+            box-shadow: 0 0 30px rgba(200, 169, 81, 0.1);
+        }
+
+        input, textarea {
+            background: rgba(0, 0, 0, 0.5) !important;
+            border: 1px solid #333 !important;
+            color: white !important;
+            transition: 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--gold) !important;
+            outline: none;
+            box-shadow: 0 0 10px rgba(200, 169, 81, 0.2);
+        }
+
+        .btn-gold {
+            background: linear-gradient(45deg, #c8a951, #e2c275);
+            color: black;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.4s;
+        }
+
+        .btn-gold:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(200, 169, 81, 0.4);
+        }
+
+        .label-gold {
+            color: var(--gold);
+            font-family: 'Cinzel', serif;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container mx-auto px-4 py-10">
+        <div class="max-w-xl mx-auto admin-card p-8 rounded-2xl" data-aos="zoom-in">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-cinzel text-[#c8a951]">Admin Panel</h1>
+                <p class="text-gray-400 text-sm">Add New Course to Database</p>
+            </div>
+
+            <form id="courseForm" class="space-y-5">
+                <div>
+                    <label class="label-gold">Course Title</label>
+                    <input type="text" id="title" class="w-full p-3 rounded-lg" placeholder="e.g. Asr e Hazir Ke Fitne" required>
+                </div>
+
+                <div>
+                    <label class="label-gold">Description</label>
+                    <textarea id="desc" rows="3" class="w-full p-3 rounded-lg" placeholder="Enter course short details..." required></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label-gold">Image Path/URL</label>
+                        <input type="text" id="imgPath" class="w-full p-3 rounded-lg" placeholder="course1.jpg" required>
+                    </div>
+                    <div>
+                        <label class="label-gold">Fee (PKR)</label>
+                        <input type="number" id="fee" class="w-full p-3 rounded-lg" placeholder="200" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-gold w-full py-4 rounded-lg mt-4">
+                    Push to Database
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <a href="index.html" class="text-gray-500 hover:text-[#c8a951] text-sm transition">← Back to Homepage</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDo9JaxlIlDft3nb9MFPonhtfsxYDvCl2Y",
+            authDomain: "lms-asr.firebaseapp.com",
+            databaseURL: "https://lms-asr-default-rtdb.firebaseio.com",
+            projectId: "lms-asr",
+            storageBucket: "lms-asr.firebasestorage.app",
+            messagingSenderId: "752089304401",
+            appId: "1:752089304401:web:405166d456cb7b64dc9770",
+            measurementId: "G-L7G8ZV51V9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Form Logic
+        const courseForm = document.getElementById('courseForm');
+
+        courseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('title').value;
+            const desc = document.getElementById('desc').value;
+            const imgPath = document.getElementById('imgPath').value;
+            const fee = document.getElementById('fee').value;
+
+            // Generate a unique ID
+            const newCourseRef = database.ref('courses/').push();
+
+            newCourseRef.set({
+                title: title,
+                description: desc,
+                imagePath: imgPath,
+                fee: fee
+            }).then(() => {
+                // Success Popup
+                Swal.fire({
+                    title: 'Course Published!',
+                    text: 'The new course has been added successfully.',
+                    icon: 'success',
+                    background: '#0f2f2a',
+                    color: '#c8a951',
+                    confirmButtonColor: '#c8a951',
+                    showClass: {
+                        popup: 'animate__animated animate__fadeInDown'
+                    }
+                });
+                courseForm.reset();
+            }).catch((error) => {
+                alert("Error: " + error.message);
+            });
+        });
+    </script>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>AOS.init();</script>
+</body>
+</html>

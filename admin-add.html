@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin - Register User | Jamia Noor Ul Irfan</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --deep-black: #0e0e0e;
+            --emerald: #0f2f2a;
+            --gold: #c8a951;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            background-image: radial-gradient(circle at top right, #0f2f2a 0%, #0e0e0e 50%);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            touch-action: pan-y;
+        }
+
+        .glass-panel {
+            background: rgba(14, 14, 14, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(200, 169, 81, 0.2);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(200, 169, 81, 0.2);
+            color: white;
+            transition: 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: var(--gold);
+            background: rgba(200, 169, 81, 0.05);
+            outline: none;
+            box-shadow: 0 0 15px rgba(200, 169, 81, 0.1);
+        }
+
+        .btn-gold {
+            background: linear-gradient(45deg, #c8a951, #ae8f37);
+            color: black;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.4s;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(200, 169, 81, 0.4);
+        }
+
+        .gold-text {
+            color: var(--gold);
+            font-family: 'Cinzel', serif;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="p-6 w-full flex justify-center">
+        <div class="glass-panel p-8 rounded-2xl" data-aos="fade-up">
+            <div class="text-center mb-8">
+                <div class="inline-block p-3 rounded-full bg-[#0f2f2a] border border-[#c8a951] mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#c8a951]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl gold-text tracking-widest">Student Portal</h1>
+                <p class="text-gray-500 text-xs mt-1 uppercase">Manual User Registration</p>
+            </div>
+
+            <form id="userForm" class="space-y-6">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2 ml-1">Student Username</label>
+                    <input type="text" id="username" class="input-field w-full p-4 rounded-xl" placeholder="Enter username" required>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2 ml-1">Access Password</label>
+                    <input type="password" id="password" class="input-field w-full p-4 rounded-xl" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-gold w-full py-4 rounded-xl mt-4">
+                    Register Student
+                </button>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-white/5 flex justify-between items-center text-xs">
+                <a href="admin-course.html" class="text-gray-500 hover:text-[#c8a951] transition">Manage Courses</a>
+                <a href="index.html" class="text-gray-500 hover:text-[#c8a951] transition">Exit Panel</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDo9JaxlIlDft3nb9MFPonhtfsxYDvCl2Y",
+            authDomain: "lms-asr.firebaseapp.com",
+            databaseURL: "https://lms-asr-default-rtdb.firebaseio.com",
+            projectId: "lms-asr",
+            storageBucket: "lms-asr.firebasestorage.app",
+            messagingSenderId: "752089304401",
+            appId: "1:752089304401:web:405166d456cb7b64dc9770",
+            measurementId: "G-L7G8ZV51V9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Registration Logic
+        const userForm = document.getElementById('userForm');
+
+        userForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Save to users/ path
+            database.ref('users/' + username).set({
+                username: username,
+                password: password,
+                registeredAt: new Date().toISOString()
+            }).then(() => {
+                Swal.fire({
+                    title: 'Registration Successful',
+                    text: `User "${username}" has been granted access.`,
+                    icon: 'success',
+                    background: '#0e0e0e',
+                    color: '#c8a951',
+                    confirmButtonColor: '#c8a951'
+                });
+                userForm.reset();
+            }).catch((error) => {
+                Swal.fire({
+                    title: 'Error!',
+                    text: error.message,
+                    icon: 'error',
+                    background: '#0e0e0e',
+                    color: '#ff4d4d'
+                });
+            });
+        });
+    </script>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>AOS.init();</script>
+</body>
+</html>

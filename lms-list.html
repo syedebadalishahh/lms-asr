@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Class Dashboard | Jamia Noor Ul Irfan</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --deep-black: #0e0e0e;
+            --emerald: #0f2f2a;
+            --gold: #c8a951;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            background-attachment: fixed;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .font-cinzel { font-family: 'Cinzel', serif; }
+
+        #security-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--deep-black);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .class-card {
+            background: rgba(15, 47, 42, 0.2);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(200, 169, 81, 0.15);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            min-height: 220px;
+        }
+
+        .class-card:hover {
+            border-color: var(--gold);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(200, 169, 81, 0.15);
+        }
+
+        .welcome-line {
+            background: linear-gradient(to right, #c8a951, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .logout-btn {
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            color: #ff4d4d;
+            transition: 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #ff4d4d;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="security-overlay">
+        <div class="text-[#c8a951] animate-pulse font-cinzel tracking-widest text-xl">Verifying Session...</div>
+    </div>
+
+    <header class="p-6 border-b border-white/5 flex flex-wrap justify-between items-center gap-4">
+        <div class="text-xl font-cinzel text-[#c8a951]">JAMIA NOOR UL IRFAN</div>
+        <button onclick="logout()" class="logout-btn px-4 py-1 rounded text-xs uppercase font-bold tracking-widest">Logout</button>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        <div class="mb-16 text-center" data-aos="fade-down">
+            <h2 id="welcome-text" class="text-2xl md:text-4xl welcome-line mb-4">Welcome Student</h2>
+            <h3 class="text-xl md:text-2xl text-white/80 font-cinzel uppercase tracking-wide">Asr e Hazir Ke Fitnon Ka Radd Course</h3>
+            <div class="w-24 h-1 bg-[#c8a951] mx-auto mt-6"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-8" id="class-grid">
+            </div>
+    </main>
+
+    <footer class="py-12 text-center text-gray-600 text-xs tracking-widest uppercase">
+        Authenticated Access Only | Jamia Noor Ul Irfan
+    </footer>
+
+    <script>
+        const classData = [
+            "Ilm e Kalam Ka Taruf",
+            "Ilhad Ka Taruf",
+            "Ilhad Ki Iqsam",
+            "Ilhad Ke Asbab",
+            "Ilhad Ki Asasiyat Wa Mawadiyat",
+            "Mulhideen Ke Aitrazat Ke Jawabat",
+            "Liberalism Ka Taruff Wa Tehqiqi Jaiza",
+            "Islam Vs Liberalism",
+            "Islam Vs Liberalism (2)",
+            "Secularism Ka Taruf",
+            "Secularism Ka Jaiza",
+            "Secularism Ke Mashre Par Asarat",
+            "Secularism Ke Mashre Par Asarat (Part 2)",
+            "Science Ko Sab Kuch Manne Se Kya Kharabi Lazim Ati He",
+            "Science Ko Sab Kuch Manne Se Kya Kharabi Lazim Ati He (Part 2)",
+            "Transgenderism",
+            "Aethisim (Speical Class)",
+            
+        ];
+
+        const grid = document.getElementById('class-grid');
+
+        classData.forEach((title, index) => {
+            const num = (index + 1).toString().padStart(2, '0');
+            const delay = index * 40;
+            
+            grid.innerHTML += `
+                <div class="class-card p-6 rounded-2xl flex flex-col items-center justify-center text-center shadow-lg" 
+                     data-aos="fade-up" data-aos-delay="${delay}"
+                     onclick="window.location.href='class-${num}.html'">
+                    <div class="text-[#c8a951] text-lg font-cinzel font-semibold mb-1 opacity-80">Class ${num}</div>
+                    <div class="w-8 h-[1px] bg-[#c8a951]/30 mb-4"></div>
+                    <div class="text-white text-base md:text-lg font-medium leading-snug px-2 uppercase tracking-tight">
+                        ${title}
+                    </div>
+                    <div class="mt-6 text-[10px] text-[#c8a951] uppercase tracking-[3px] font-bold">Open Lesson</div>
+                </div>
+            `;
+        });
+
+        window.onload = function() {
+            const user = localStorage.getItem("loggedInUser");
+            if (!user) {
+                window.location.href = "login.html";
+            } else {
+                document.getElementById('welcome-text').innerText = `Welcome ${user}`;
+                setTimeout(() => {
+                    document.getElementById('security-overlay').style.display = 'none';
+                }, 500);
+            }
+        };
+
+        function logout() {
+            localStorage.removeItem("loggedInUser");
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>AOS.init({ once: true });</script>
+</body>
+</html>

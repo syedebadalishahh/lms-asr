@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jamia Noor Ul Irfan | VIP LMS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --deep-black: #0e0e0e;
+            --emerald: #0f2f2a;
+            --gold: #c8a951;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden; /* Prevents horizontal scroll */
+        }
+
+        h1, h2, h3, .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Prevent unwanted interactions */
+        html, body {
+            touch-action: pan-y; /* Only allow vertical scrolling */
+        }
+
+        /* Glassmorphism & Effects */
+        .glass-card {
+            background: linear-gradient(145deg, rgba(15, 47, 42, 0.4), rgba(14, 14, 14, 0.8));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(200, 169, 81, 0.15);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-card:hover {
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(200, 169, 81, 0.3);
+            transform: scale(1.03);
+        }
+
+        .btn-premium {
+            background: linear-gradient(45deg, #c8a951, #ae8f37);
+            color: #000;
+            font-weight: 700;
+            padding: 12px 28px;
+            border-radius: 4px;
+            transition: 0.3s;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-premium:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 0 20px rgba(200, 169, 81, 0.5);
+        }
+
+        /* Navbar responsive fix */
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero-section {
+            background: radial-gradient(circle at center, #1a3a35 0%, #0e0e0e 70%);
+            min-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="border-b border-white/10 sticky top-0 z-50 bg-[#0e0e0e]/90 backdrop-blur-md">
+        <div class="nav-container flex-wrap gap-4">
+            <div class="text-xl md:text-2xl font-bold font-cinzel text-[#c8a951] tracking-widest">
+                JAMIA NOOR UL IRFAN
+            </div>
+            <a href="login.html" class="border border-[#c8a951] text-[#c8a951] px-5 py-2 text-sm uppercase font-bold hover:bg-[#c8a951] hover:text-black transition duration-300">
+                LMS Portal
+            </a>
+        </div>
+    </header>
+
+    <section class="hero-section">
+        <div data-aos="fade-up">
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-bold mb-4 text-white uppercase tracking-tighter">
+                Jamia <span class="text-[#c8a951]">Noor Ul Irfan</span>
+            </h1>
+            <p class="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed font-light px-4">
+                Asr e Hazir Ke Fitnon Ka Radd Wa Ilmi Jawab Course
+            </p>
+            <a href="#about" class="btn-premium">Discover More</a>
+        </div>
+    </section>
+
+    <section id="about" class="py-20 px-6 bg-[#0f2f2a]/10">
+        <div class="max-w-4xl mx-auto text-center" data-aos="fade-up">
+            <h2 class="text-3xl font-cinzel text-[#c8a951] mb-8">About the Jamia</h2>
+            <p class="text-gray-300 text-lg leading-loose italic">
+                Jamia Noor Ul Irfan is dedicated to spreading authentic Islamic knowledge and providing scholarly responses to modern ideological challenges. Our mission is to safeguard the intellectual integrity of the Ummah.
+            </p>
+        </div>
+    </section>
+
+    <section id="courses" class="py-20 px-6 max-w-7xl mx-auto">
+        <div class="flex items-center justify-between mb-12 border-l-4 border-[#c8a951] pl-4">
+            <h2 class="text-3xl font-cinzel text-white">Available Courses</h2>
+        </div>
+        
+        <div id="course-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div class="col-span-full text-center py-20 text-gray-500 animate-pulse">
+                Fetching Academic Records...
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-12 text-center border-t border-white/5 bg-black">
+        <p class="text-gray-500 text-sm tracking-widest uppercase">© 2026 Jamia Noor Ul Irfan | Premium LMS</p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDo9JaxlIlDft3nb9MFPonhtfsxYDvCl2Y",
+            authDomain: "lms-asr.firebaseapp.com",
+            databaseURL: "https://lms-asr-default-rtdb.firebaseio.com",
+            projectId: "lms-asr",
+            storageBucket: "lms-asr.firebasestorage.app",
+            messagingSenderId: "752089304401",
+            appId: "1:752089304401:web:405166d456cb7b64dc9770",
+            measurementId: "G-L7G8ZV51V9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Load Courses
+        const courseContainer = document.getElementById('course-container');
+
+        database.ref('courses/').on('value', (snapshot) => {
+            courseContainer.innerHTML = '';
+            const data = snapshot.val();
+            if (data) {
+                Object.keys(data).forEach(key => {
+                    const course = data[key];
+                    courseContainer.innerHTML += `
+                        <div class="glass-card rounded-lg overflow-hidden flex flex-col" data-aos="fade-up">
+                            <div class="h-48 overflow-hidden">
+                                <img src="${course.imagePath}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x250/0f2f2a/c8a951?text=Course+Image'">
+                            </div>
+                            <div class="p-6 flex flex-col flex-grow">
+                                <h3 class="text-xl font-bold text-[#c8a951] mb-2">${course.title}</h3>
+                                <p class="text-gray-400 text-sm mb-6 flex-grow leading-relaxed">${course.description}</p>
+                                <div class="flex items-center justify-between mt-auto">
+                                    <span class="text-xl font-bold font-cinzel">Rs. ${course.fee}</span>
+                                    <a href="login.html" class="btn-premium !text-xs !py-2 !px-4">Enroll Now</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                courseContainer.innerHTML = `<p class="text-center col-span-full text-gray-600">No active courses found.</p>`;
+            }
+        });
+    </script>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>AOS.init({ once: true, duration: 800 });</script>
+</body>
+</html>
