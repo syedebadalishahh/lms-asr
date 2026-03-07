@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Online Exam</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root { --bg: #121212; --card: #1e1e1e; --primary: #bb86fc; --secondary: #03dac6; --error: #cf6679; --text: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; height: 100vh; user-select: none; }
+        
+        /* Modals */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal { background: var(--card); padding: 30px; border-radius: 10px; text-align: center; width: 90%; max-width: 400px; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
+        .modal input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #444; border-radius: 5px; background: #2c2c2c; color: #fff; box-sizing: border-box; }
+        .modal button { width: 100%; padding: 12px; margin-top: 15px; background: var(--primary); color: #000; border: none; font-weight: bold; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .modal h2 { margin-top: 0; color: var(--secondary); }
+        .hidden { display: none !important; }
+
+        /* Exam UI */
+        #examContainer { display: none; flex-direction: column; height: 100%; padding: 20px; box-sizing: border-box; max-width: 800px; margin: 0 auto; width: 100%; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .progress-bar-container { width: 100%; background: #333; height: 8px; border-radius: 4px; margin-bottom: 20px; }
+        .progress-bar { height: 100%; background: var(--secondary); width: 0%; border-radius: 4px; transition: 0.3s; }
+        
+        .question-box { flex-grow: 1; background: var(--card); padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .question-text { font-size: 1.2rem; margin-bottom: 20px; }
+        
+        .option { display: block; padding: 15px; margin-bottom: 10px; background: #2c2c2c; border-radius: 5px; cursor: pointer; border: 1px solid transparent; transition: 0.2s; }
+        .option:hover { background: #3a3a3a; }
+        .option.selected { border-color: var(--secondary); background: rgba(3, 218, 198, 0.1); }
+        
+        textarea { width: 100%; height: 120px; background: #2c2c2c; color: #fff; border: 1px solid #444; border-radius: 5px; padding: 10px; box-sizing: border-box; font-family: inherit; resize: none; }
+
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 20px; }
+        .nav-buttons button { padding: 10px 20px; background: #333; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: 0.2s; }
+        .nav-buttons button:hover { background: #444; }
+        .nav-buttons button.submit-btn { background: var(--primary); color: #000; font-weight: bold; }
+        .nav-buttons button.submit-btn:hover { background: #9d65df; }
+        .nav-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div id="loginModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Exam Login</h2>
+        <div id="loginError" style="color: var(--error); font-size: 14px; margin-bottom: 10px;"></div>
+        <input type="text" id="loginName" placeholder="Enter Full Name" required>
+        <input type="text" id="loginRoll" placeholder="Enter Roll Number" required>
+        <button onclick="verifyLogin()">Start Exam</button>
+    </div>
+</div>
+
+<div id="messageModal" class="modal-overlay hidden">
+    <div class="modal">
+        <h2 id="msgTitle"></h2>
+        <p id="msgBody" style="font-size: 1.1rem; line-height: 1.5;"></p>
+    </div>
+</div>
+
+<div id="examContainer">
+    <div class="header">
+        <h3 style="margin:0; color: var(--primary);">Secure Exam System</h3>
+        <div id="qCounter" style="font-weight: bold;">Q 1 / 40</div>
+    </div>
+    <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+    
+    <div class="question-box">
+        <div class="question-text" id="questionText">Loading...</div>
+        <div id="optionsContainer"></div>
+    </div>
+
+    <div class="nav-buttons">
+        <button id="prevBtn" onclick="prevQuestion()" disabled>Previous</button>
+        <button id="nextBtn" onclick="nextQuestion()">Next</button>
+    </div>
+</div>
+
+<script>
+    // ------------------------------------------------------------------
+    // FIREBASE SETUP
+    // ------------------------------------------------------------------
+    const firebaseConfig = {
+        apiKey: "AIzaSyDo9JaxlIlDft3nb9MFPonhtfsxYDvCl2Y",
+        authDomain: "lms-asr.firebaseapp.com",
+        databaseURL: "https://lms-asr-default-rtdb.firebaseio.com",
+        projectId: "lms-asr",
+        storageBucket: "lms-asr.firebasestorage.app",
+        messagingSenderId: "752089304401",
+        appId: "1:752089304401:web:405166d456cb7b64dc9770",
+        measurementId: "G-L7G8ZV51V9"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // ------------------------------------------------------------------
+    // QUESTION DATABASE (35 MCQs + 5 Opinions)
+    // ------------------------------------------------------------------
+    const questions = [
+        { q: "Atheism ka asal matlab kya hai?", opts: ["Sirf ek naya mazhab", "Khuda ke wajood ka inkar karna", "Sab mazhabon ko follow karna", "Sirf science ko follow karna"], ans: 1 },
+        { q: "Liberalism ka bunyadi khayal kya hai?", opts: ["Hukumat ki poori pabandi", "Fard ki azadi aur personal rights", "Sirf mazhabi qanoon", "Sirf economic system"], ans: 1 },
+        { q: "Secularism ka matlab kya hota hai?", opts: ["Mazhab aur riyasat ka alag hona", "Sirf ek mazhab ki hukumat", "Mazhab ko zyada taqat dena", "Mazhab ko khatam karna"], ans: 0 },
+        { q: "Kaunsi ideology Khuda ke wajood ko reject karti hai?", opts: ["Liberalism", "Secularism", "Atheism", "Socialism"], ans: 2 },
+        { q: "Secular state ka basic principle kya hota hai?", opts: ["Ek mazhab follow kare", "Sab ko equal treat kare", "Sirf religious leaders hukumat karein", "Mazhab ko force kiya jaye"], ans: 1 },
+        { q: "Atheism aur Agnosticism mein farq?", opts: ["Same hain", "Atheism deny karta hai", "Agnosticism believe karta hai", "Science system"], ans: 1 },
+        { q: "Liberalism kis par zor deta hai?", opts: ["Individual freedom", "Military control", "Religious rule", "Economic dictatorship"], ans: 0 },
+        { q: "Secularism ka maqsad?", opts: ["Religion destroy karna", "Religion ko personal banana", "Religion promote karna", "Religious state banana"], ans: 1 },
+        { q: "Liberal democracy emphasize karti hai?", opts: ["Individual rights", "Military rule", "Religious dictatorship", "Economic control"], ans: 0 },
+        { q: "Secular law kis par based hota hai?", opts: ["Religious books", "Constitution", "Military orders", "King"], ans: 1 },
+        { q: "Atheism word kis language se aya?", opts: ["Arabic", "Greek", "Persian", "Latin"], ans: 1 },
+        { q: "Secularism Europe mein kab ubhra?", opts: ["Middle Ages", "Enlightenment", "Roman Empire", "Industrial Age"], ans: 1 },
+        { q: "Liberalism support karta hai?", opts: ["Freedom of speech", "Freedom of thought", "Individual rights", "All of these"], ans: 3 },
+        { q: "Religion aur state ko alag karne wala system?", opts: ["Monarchy", "Secularism", "Dictatorship", "Theocracy"], ans: 1 },
+        { q: "Liberal societies mein bunyadi haq?", opts: ["Freedom of expression", "Military service", "Economic duty", "Political silence"], ans: 0 },
+        { q: "Atheism ka literal meaning kya hota hai?", opts: ["God worship", "Without God", "Many Gods", "Religious belief"], ans: 1 },
+        { q: "Enlightenment period zyada kis cheez ko promote karta tha?", opts: ["Blind faith", "Reason aur rational thinking", "Military power", "Monarchy rule"], ans: 1 },
+        { q: "Secular state mein government ka religion ke saath kya relation hota hai?", opts: ["Government ek religion follow karti hai", "Government religion ko control karti hai", "Government neutral rehti hai", "Government religion ban karti hai"], ans: 2 },
+        { q: "Liberalism kis cheez ke khilaf react karke develop hua?", opts: ["Absolute monarchy aur authoritarian rule", "Democracy", "Freedom of speech", "Constitution"], ans: 0 },
+        { q: "Secularism ka ek important principle kya hai?", opts: ["Religious authority ka rule", "Equality of all religions before state", "Sirf ek religion ko promote karna", "Religious law ko state law banana"], ans: 1 },
+        { q: "Agnosticism kya kehta hai?", opts: ["Khuda exist karta hai", "Khuda exist nahi karta", "Khuda ka wajood prove nahi kiya ja sakta", "Religion zaroori hai"], ans: 2 },
+        { q: "Freedom of speech zyada kis ideology ka hissa hai?", opts: ["Liberalism", "Feudalism", "Dictatorship", "Theocracy"], ans: 0 },
+        { q: "Secularism ka lafz kis Latin word se aya hai?", opts: ["Sacrum", "Saeculum", "Religio", "Imperium"], ans: 1 },
+        { q: "Modern liberal democracies mein kis cheez ko protect kiya jata hai?", opts: ["Individual rights", "Absolute king power", "Military dictatorship", "Religious dictatorship"], ans: 0 },
+        { q: "Enlightenment thinkers kis cheez ko challenge karte thay?", opts: ["Traditional authority aur blind belief", "Science", "Education", "Philosophy"], ans: 0 },
+        
+        // 10 AI GENERATED MCQs
+        { q: "France mein strict secularism ke model ko kya kaha jata hai?", opts: ["Secularization", "Laïcité", "Liberalism", "Atheism"], ans: 1 },
+        { q: "John Locke ko kis ideology ka baap (father) mana jata hai?", opts: ["Socialism", "Classical Liberalism", "Fascism", "Theocracy"], ans: 1 },
+        { q: "Enlightenment era ko aur kis naam se jana jata hai?", opts: ["Age of Religion", "Age of Reason", "Dark Ages", "Industrial Revolution"], ans: 1 },
+        { q: "Atheist world view mein universe ko samajhne ka bunyadi zariya kya hai?", opts: ["Holy Books", "Empirical evidence aur Science", "Superstition", "Tradition"], ans: 1 },
+        { q: "Religion vs State debate mein, Theocracy ka kya matlab hai?", opts: ["State without religion", "State ruled by religious leaders/laws", "Democratic state", "Military state"], ans: 1 },
+        { q: "Liberalism mein 'Free Market' capitalism ka tasawwur kisne diya tha?", opts: ["Karl Marx", "Adam Smith", "Sigmund Freud", "Aristotle"], ans: 1 },
+        { q: "Secular constitution mein religious minorities ke rights ka kya hota hai?", opts: ["Khatam kar diye jatay hain", "Majority ke barabar protect kiye jatay hain", "Sirf tax liya jata hai", "State define karti hai religion"], ans: 1 },
+        { q: "Atheism aur Anti-theism mein kya farq hai?", opts: ["Dono same hain", "Atheism lack of belief hai, Anti-theism religion ki active mukhalifat hai", "Atheism mazhab banata hai", "Anti-theism science ko manti hai"], ans: 1 },
+        { q: "Enlightenment ki wajah se society mein konsa bara badlao aya?", opts: ["Scientific Revolution aur Democratic ideas ka urooj", "Kings ki power mein izafa", "Religious wars ka shuru hona", "Education ka khatma"], ans: 0 },
+        { q: "Classical Liberalism aur Modern Liberalism ka main difference kya hai?", opts: ["Classical state interference ke khilaf hai, Modern welfare state ko support karta hai", "Dono monarchy chahte hain", "Modern liberalism religion chahta hai", "Classical liberalism dictatorship chahta hai"], ans: 0 }
+    ];
+
+    const opinionQuestions = [
+        "Aap ke nazdeek Atheism ke phailne ki bunyadi wajah kya ho sakti hai?",
+        "Liberalism society ke liye faida mand hai ya nuqsan deh?",
+        "Secularism Muslim societies mein kis had tak apply ho sakta hai?",
+        "Religion aur state ko alag karne ke positive aur negative asraat kya ho sakte hain?",
+        "Social media par Atheism aur Liberal ideas kyu phail rahe hain?"
+    ];
+
+    // Combine all into one sequence
+    const allQuestions = [...questions.map(q => ({ type: 'mcq', ...q })), ...opinionQuestions.map(q => ({ type: 'opinion', q }))];
+    const TOTAL_QUESTIONS = allQuestions.length;
+
+    // ------------------------------------------------------------------
+    // STATE VARIABLES
+    // ------------------------------------------------------------------
+    let userIP = "0.0.0.0";
+    let rollNumber = "";
+    let studentName = "";
+    let examActive = false;
+    let currentIdx = 0;
+    
+    // Stores answers. MCQs store option index (0-3). Opinions store string.
+    let userAnswers = {}; 
+
+    // ------------------------------------------------------------------
+    // INITIALIZATION & IP TRACKING
+    // ------------------------------------------------------------------
+    async function init() {
+        try {
+            const res = await fetch("https://api.ipify.org?format=json");
+            const data = await res.json();
+            userIP = data.ip;
+        } catch (e) {
+            console.log("Could not fetch IP.");
+        }
+    }
+    init();
+
+    // ------------------------------------------------------------------
+    // LOGIN & VALIDATION
+    // ------------------------------------------------------------------
+    function showMsg(title, body, color) {
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('examContainer').style.display = 'none';
+        const msgModal = document.getElementById('messageModal');
+        msgModal.classList.remove('hidden');
+        document.getElementById('msgTitle').innerText = title;
+        document.getElementById('msgTitle').style.color = color;
+        document.getElementById('msgBody').innerHTML = body;
+    }
+
+    async function verifyLogin() {
+        const nameInput = document.getElementById('loginName').value.trim();
+        const rollInput = document.getElementById('loginRoll').value.trim();
+        const errObj = document.getElementById('loginError');
+
+        if (!nameInput || !rollInput) { errObj.innerText = "Please enter both Name and Roll Number."; return; }
+
+        // 1. Check Permanent Ban
+        const banSnap = await db.ref(`blockedUsers/${rollInput}`).once('value');
+        if (banSnap.exists()) {
+            showMsg("ACCESS DENIED", "You are permanently banned from giving this test due to policy violation.", "var(--error)");
+            return;
+        }
+
+        // 2. Check 48-Hour Fail Lock
+        const failSnap = await db.ref(`failedUsers/${rollInput}`).once('value');
+        if (failSnap.exists()) {
+            const lastFail = failSnap.val().timestamp;
+            const diffHours = (Date.now() - lastFail) / (1000 * 60 * 60);
+            if (diffHours < 48) {
+                const left = Math.ceil(48 - diffHours);
+                showMsg("TEST LOCKED", `You previously failed. You can try again after ${left} hours.`, "orange");
+                return;
+            }
+        }
+
+        // 3. Verify Roll Number Exists
+        const rollSnap = await db.ref(`rollNumbers/${rollInput}`).once('value');
+        if (!rollSnap.exists()) {
+            errObj.innerText = "Your roll number does not exist.";
+            return;
+        }
+
+        // Success - Setup Local Storage & Start
+        rollNumber = rollInput;
+        studentName = nameInput;
+        
+        localStorage.setItem("exam_name", studentName);
+        localStorage.setItem("exam_roll", rollNumber);
+        localStorage.setItem("exam_ip", userIP);
+        localStorage.setItem("exam_started", Date.now());
+
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('examContainer').style.display = 'flex';
+        
+        startExam();
+    }
+
+    // ------------------------------------------------------------------
+    // EXAM ENGINE & UI LOGIC
+    // ------------------------------------------------------------------
+    function startExam() {
+        examActive = true;
+        enableAntiCheat();
+        loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+        currentIdx = idx;
+        const qData = allQuestions[idx];
+        document.getElementById('qCounter').innerText = `Q ${idx + 1} / ${TOTAL_QUESTIONS}`;
+        document.getElementById('progressBar').style.width = `${((idx) / TOTAL_QUESTIONS) * 100}%`;
+        document.getElementById('questionText').innerText = qData.q;
+        
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = "";
+
+        if (qData.type === 'mcq') {
+            qData.opts.forEach((opt, i) => {
+                const div = document.createElement('div');
+                div.className = `option ${userAnswers[idx] === i ? 'selected' : ''}`;
+                div.innerText = opt;
+                div.onclick = () => {
+                    userAnswers[idx] = i;
+                    loadQuestion(idx); // re-render to show selection
+                };
+                container.appendChild(div);
+            });
+        } else {
+            const txt = document.createElement('textarea');
+            txt.placeholder = "Type your opinion here...";
+            txt.value = userAnswers[idx] || "";
+            txt.oninput = (e) => userAnswers[idx] = e.target.value;
+            container.appendChild(txt);
+        }
+
+        // Nav buttons
+        document.getElementById('prevBtn').disabled = (idx === 0);
+        const nextBtn = document.getElementById('nextBtn');
+        if (idx === TOTAL_QUESTIONS - 1) {
+            nextBtn.innerText = "Submit Exam";
+            nextBtn.className = "submit-btn";
+            nextBtn.onclick = submitExam;
+        } else {
+            nextBtn.innerText = "Next";
+            nextBtn.className = "";
+            nextBtn.onclick = nextQuestion;
+        }
+    }
+
+    function nextQuestion() { if(currentIdx < TOTAL_QUESTIONS - 1) loadQuestion(currentIdx + 1); }
+    function prevQuestion() { if(currentIdx > 0) loadQuestion(currentIdx - 1); }
+
+    // ------------------------------------------------------------------
+    // RESULT CALCULATION & SUBMISSION
+    // ------------------------------------------------------------------
+    async function submitExam() {
+        if(!confirm("Are you sure you want to submit the exam?")) return;
+        examActive = false; // Turn off anti-cheat triggers
+
+        let marks = 0;
+        let mcqAns = {};
+        let opnAns = {};
+
+        allQuestions.forEach((q, i) => {
+            if (q.type === 'mcq') {
+                mcqAns[i] = userAnswers[i] !== undefined ? userAnswers[i] : null;
+                if (mcqAns[i] === q.ans) marks++;
+            } else {
+                opnAns[i] = userAnswers[i] || "";
+            }
+        });
+
+        const totalMarks = 35; // 35 MCQs
+        const percentage = (marks / totalMarks) * 100;
+        const passed = percentage >= 55;
+        const status = passed ? "Passed" : "Failed";
+
+        const resultData = {
+            name: studentName, ip: userIP, marks: marks, status: status,
+            answers: mcqAns, opinionAnswers: opnAns, timestamp: Date.now()
+        };
+
+        // Save Results
+        await db.ref(`results/${rollNumber}`).set(resultData);
+
+        document.getElementById('examContainer').style.display = 'none';
+
+        if (passed) {
+            showMsg("CONGRATULATIONS", `YOU HAVE SUCCESSFULLY PASSED THE TEST AND SCORED<br><b style='font-size:2rem; color:var(--secondary);'>${marks} / ${totalMarks}</b><br><br>YOU WILL RECEIVE YOUR CERTIFICATE IN SOME DAYS.`, "var(--secondary)");
+        } else {
+            // Save to Failed DB for 48 hr block
+            await db.ref(`failedUsers/${rollNumber}`).set({ ip: userIP, timestamp: Date.now() });
+            showMsg("FAILED", `YOU FAILED THE TEST<br><b style='font-size:2rem; color:var(--error);'>${marks} / ${totalMarks}</b><br><br>YOU CAN TRY AGAIN AFTER 48 HOURS.`, "var(--error)");
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // STRICT ANTI-CHEATING SYSTEM
+    // ------------------------------------------------------------------
+    function enableAntiCheat() {
+        // 1. Tab Switch / Minimize
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && examActive) triggerBan("Switched tabs or minimized browser.");
+        });
+
+        // 2. Lost Focus
+        window.addEventListener("blur", () => {
+            if (examActive) triggerBan("Window lost focus.");
+        });
+
+        // 3. Prevent Dev Tools & Right Click
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.addEventListener('keydown', (e) => {
+            // F12 or Ctrl+Shift+I / J / C
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C'))) {
+                e.preventDefault();
+                if(examActive) triggerBan("Developer tools accessed.");
+            }
+        });
+
+        // 4. Reload Detection
+        window.addEventListener("beforeunload", (e) => {
+            if (examActive) {
+                // Instantly ban before page unloads
+                triggerBanSync("Reloaded or closed page.");
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    }
+
+    function triggerBan(reason) {
+        if (!examActive) return;
+        examActive = false; // prevent loops
+
+        // Save Ban to Firebase
+        db.ref(`blockedUsers/${rollNumber}`).set({ ip: userIP, timestamp: Date.now(), reason: reason });
+        
+        // Save Cancelled Status
+        db.ref(`results/${rollNumber}`).set({
+            name: studentName, ip: userIP, status: "Cancelled", timestamp: Date.now(), reason: reason
+        });
+
+        document.getElementById('examContainer').style.display = 'none';
+        showMsg("EXAM CANCELLED", `Suspicious activity detected: ${reason}<br><br><b>You are permanently banned from giving this test.</b>`, "var(--error)");
+    }
+
+    function triggerBanSync(reason) {
+        // Synchronous write attempt for beforeunload (not guaranteed, but best effort)
+        db.ref(`blockedUsers/${rollNumber}`).set({ ip: userIP, timestamp: Date.now(), reason: reason });
+        db.ref(`results/${rollNumber}`).set({ name: studentName, ip: userIP, status: "Cancelled", timestamp: Date.now() });
+    }
+
+</script>
+</body>
+</html>

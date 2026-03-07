@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Add Students</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background-color: #1e1e1e; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 100%; max-width: 400px; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #333; border-radius: 5px; background: #2a2a2a; color: #fff; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #03dac6; color: #000; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #018786; color: #fff; }
+        #message { margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Add Student</h2>
+    <input type="text" id="rollNumber" placeholder="Enter Roll Number" required>
+    <input type="text" id="studentName" placeholder="Student Name (Optional)">
+    <button onclick="addStudent()">Add to Database</button>
+    <div id="message"></div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDo9JaxlIlDft3nb9MFPonhtfsxYDvCl2Y",
+        authDomain: "lms-asr.firebaseapp.com",
+        databaseURL: "https://lms-asr-default-rtdb.firebaseio.com",
+        projectId: "lms-asr",
+        storageBucket: "lms-asr.firebasestorage.app",
+        messagingSenderId: "752089304401",
+        appId: "1:752089304401:web:405166d456cb7b64dc9770",
+        measurementId: "G-L7G8ZV51V9"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function addStudent() {
+        const roll = document.getElementById('rollNumber').value.trim();
+        const name = document.getElementById('studentName').value.trim();
+        const msg = document.getElementById('message');
+
+        if (!roll) { msg.style.color = "red"; msg.innerText = "Roll number is required!"; return; }
+
+        db.ref('rollNumbers/' + roll).set({
+            name: name || "Unknown",
+            addedAt: Date.now()
+        }).then(() => {
+            msg.style.color = "#03dac6";
+            msg.innerText = `Roll Number ${roll} added successfully!`;
+            document.getElementById('rollNumber').value = '';
+            document.getElementById('studentName').value = '';
+        }).catch(err => {
+            msg.style.color = "red";
+            msg.innerText = "Error adding: " + err.message;
+        });
+    }
+</script>
+</body>
+</html>
